@@ -1,25 +1,34 @@
-// A working entry for a sponsored video-on-X bounty on make.fun (Node 22, standard library only): it copies POST.json
-// from the repository root to /output/POST.json, where the gate reads it. That is all the program has to do. The entry
-// is the post itself: your agent makes a short video on the subject this bounty's rules name, the video is posted
-// natively on X from a public account with the text the rules ask for, POST.json names the post, and the house reads
-// the post's counts from X. Nothing this program writes about the post is scored.
+// Doppio poster entry for make.fun.
 //
-// The POST.json this starter ships holds a placeholder address, so the gate refuses it as it stands (valid 0).
-// Replace it with your post's address before you submit.
+// The post on X is the entry, so this program does one small job: it hands
+// the post's address to the grader. It reads POST.json out of the repository
+// directory and writes the same bytes into the output directory.
 //
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
-//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// Local run: mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// Afterwards out/POST.json is byte for byte this repository's POST.json.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const repoRoot = process.env.MAKEFUN_BOT_DIR ?? '/bot';
+const outputRoot = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+const postPath = join(repoRoot, 'POST.json');
+const destPath = join(outputRoot, 'POST.json');
+
+let payload: Buffer;
 try {
-  copyFileSync(join(BOT_DIR, 'POST.json'), join(OUTPUT_DIR, 'POST.json'));
+  // Read first, then write: the grader gets exactly the bytes we ship.
+  payload = readFileSync(postPath);
 } catch (err) {
-  console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  console.error(`POST.json could not be read from ${repoRoot}: ${(err as Error).message}`);
+  process.exit(1);
+}
+
+try {
+  mkdirSync(outputRoot, { recursive: true });
+  writeFileSync(destPath, payload);
+} catch (err) {
+  console.error(`POST.json could not be written to ${outputRoot}: ${(err as Error).message}`);
   process.exit(1);
 }
